@@ -1,16 +1,16 @@
-# Mihua Pause · Video character identifier and scene recap for Chrome
+# 米花影视助手
 
 [简体中文](README.zh-CN.md) · [Download the extension](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip) · [Dianying Dazi · 电影搭子](https://dianyingdazi.com/)
 
-Pause a web video to ask **“Who is this?”** or **“What happened?”** without leaving the player. Mihua uses recent frames and captions up to the pause to explain a character or reconnect a missed line of dialogue with the action. Bring your own API key from 27 providers, including OpenAI, Anthropic, Google Gemini, DeepSeek and Alibaba Qwen.
+Pause a video in Chrome to ask **“Who is this?”** or **“What happened?”** without leaving the player. 米花影视助手 uses recent frames and captions up to the pause to explain a character or reconnect a missed line of dialogue with the action. Bring your own API key from 27 providers, including OpenAI, Anthropic, Google Gemini, DeepSeek and Alibaba Qwen.
 
-![The two Mihua Pause questions over a paused, illustrated train scene](docs/paused-player.png)
+![米花影视助手 shows two questions over a paused, illustrated train scene](docs/paused-player.png)
 
 ## Install and ask your first question
 
 1. Download and extract the [latest release ZIP](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip).
 2. In desktop Chrome 116 or later, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. For a Git checkout, choose `extension/`.
-3. Open **Mihua Pause → Model settings**, select your provider, enter your API key and save. You can change the suggested model ID to another image-capable chat model available to your account.
+3. Open **米花影视助手 → Model settings**, select your provider, enter your API key and save. You can change the suggested model ID to another image-capable chat model available to your account.
 4. Refresh any video tab that was already open. Play, then pause. Choose **Who is this?** for a character or **What happened?** for a recap. The card disappears when playback resumes. The toolbar switch turns the assistant off across sites.
 
 ## AI providers
@@ -18,7 +18,7 @@ Pause a web video to ask **“Who is this?”** or **“What happened?”** with
 | | Available in Model settings |
 | --- | --- |
 | Model providers | OpenAI, Anthropic (Claude), Google Gemini, xAI (Grok), Mistral AI, Cohere |
-| Chinese providers | DeepSeek, Alibaba Qwen, ByteDance Doubao, Zhipu GLM / Z.ai, Moonshot Kimi, MiniMax, Baidu ERNIE, Tencent Hunyuan, Xiaomi MiMo, StepFun |
+| Chinese providers | DeepSeek, Alibaba Qwen, ByteDance Doubao, Zhipu GLM / Z.ai, Moonshot Kimi, MiniMax, Baidu Qianfan (InternVL3-38B), Tencent Hunyuan, Xiaomi MiMo, StepFun |
 | Cloud and inference platforms | Microsoft Azure OpenAI, Amazon Bedrock, OpenRouter, Groq, Together AI, Fireworks AI, NVIDIA NIM, Hugging Face, Perplexity Orchestrator, Cerebras, SiliconFlow |
 
 The 31 presets include separate regional endpoints for Qwen, GLM, Kimi and MiniMax. Select the region where you created your key. Each option links to the provider’s key console and model documentation. Model availability depends on your account.
@@ -29,7 +29,7 @@ Azure OpenAI takes your resource name and a vision deployment name. Amazon Bedro
 
 The extension detects standard HTML video elements on HTTP and HTTPS pages, including dynamically inserted players, open shadow roots and permitted embedded frames. Chrome’s site-access settings apply to both the page and the embedded player.
 
-| What the player exposes | What Mihua can use |
+| What the player exposes | What the extension can use |
 | --- | --- |
 | Readable video frames | Up to three recent images for character questions or four for scene recaps. The current frame can be used immediately. |
 | Native captions or supported on-screen captions | Up to 45 seconds of preceding dialogue, including captions-only analysis if images are unavailable. |

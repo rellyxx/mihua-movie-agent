@@ -1,8 +1,8 @@
 {
   "name": "mihua-pause",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "private": true,
-  "description": "Browser and unit checks for the Mihua Pause Chrome extension",
+  "description": "Browser and unit checks for the 米花影视助手 Chrome extension",
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "test:chrome": "node scripts/chrome-smoke.mjs"

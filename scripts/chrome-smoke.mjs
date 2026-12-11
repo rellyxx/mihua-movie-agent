@@ -18,7 +18,8 @@ const posts = [];
 const fixtureAPIs = {
   'api.openai.com': '/v1/chat/completions',
   'api.anthropic.com': '/v1/messages',
-  'api.deepseek.com': '/chat/completions'
+  'api.deepseek.com': '/chat/completions',
+  'qianfan.baidubce.com': '/v2/chat/completions'
 };
 let browser;
 let server;
@@ -87,6 +88,7 @@ try {
     }
   }
   const who = await pause(page);
+  await page.waitForSelector('::-p-aria(米花影视助手[role="region"])', {timeout:5000});
   assert.equal(posts.length,0);
   if (process.env.MIHUA_SCREENSHOT) await page.screenshot({path:process.env.MIHUA_SCREENSHOT});
   await who.click();
@@ -96,6 +98,8 @@ try {
   const settingsTarget = await browser.waitForTarget(t => t.url().endsWith('/options.html'), {timeout:8000});
   const options = await settingsTarget.asPage();
   const password = await options.waitForSelector('input[type="password"]:enabled');
+  assert.equal(await options.$eval('#brand', el => el.textContent), '米花影视助手');
+  assert.equal(await options.title(), '米花影视助手 · AI settings');
   // Every selectable preset must resolve to a usable form and the matching key console.
   await options.evaluate(() => {
     const select = document.getElementById('provider');
@@ -103,6 +107,12 @@ try {
       select.value = item.value;
       select.dispatchEvent(new Event('change'));
       const preset = MihuaProviders.getProvider(item.value);
+      const deploymentHelp = document.getElementById('deploymentHelp');
+      const helpVisible = deploymentHelp?.getClientRects().length > 0;
+      if (!deploymentHelp || helpVisible !== (item.value === 'azure') ||
+          (helpVisible && !deploymentHelp.textContent.includes('supports image input'))) {
+        throw Error('Unexpected Azure image deployment guidance for ' + item.value);
+      }
       if (document.getElementById('model').value !== preset.defaultModel ||
           document.getElementById('manage').href !== preset.keyUrl ||
           document.getElementById('modelDocs').href !== preset.docsUrl ||
@@ -134,7 +144,11 @@ try {
   await waitForAnswer(embedded);
   assert.equal(posts.length,2);
 
-  for (const [id, host] of [['anthropic','api.anthropic.com'], ['deepseek','api.deepseek.com']]) {
+  for (const [id, host] of [
+    ['anthropic','api.anthropic.com'],
+    ['deepseek','api.deepseek.com'],
+    ['baidu-qianfan','qianfan.baidubce.com']
+  ]) {
     await options.bringToFront();
     await options.select('#provider', id);
     assert.equal(await options.$eval('#key', el => el.value), '');
@@ -151,21 +165,26 @@ try {
       assert.equal(post.headers['x-api-key'], 'fixture-anthropic');
       assert.ok(post.body.messages[0].content.some(part => part.type === 'image'));
     } else {
-      assert.equal(post.headers.authorization, 'Bearer fixture-deepseek');
-      assert.match(JSON.stringify(post.body.messages), /data:image\/jpeg;base64,/);
+      assert.equal(post.headers.authorization, 'Bearer fixture-' + id);
+      const parts = post.body.messages.find(message => message.role === 'user')?.content;
+      assert.ok(Array.isArray(parts) && parts.some(part =>
+        part.type === 'image_url' && part.image_url?.url?.startsWith('data:image/jpeg;base64,/9j/')),
+      id + ' must send a JPEG frame as image input');
+      if (id === 'baidu-qianfan') assert.equal(post.body.model, 'internvl3-38b');
     }
   }
-  assert.equal(posts.length, 4);
+  assert.equal(posts.length, 5);
 
   const extensions = await browser.extensions();
   await extensions.get(extensionId).triggerAction(page);
   const popupTarget = await browser.waitForTarget(t => t.url().endsWith('/popup.html'), {timeout:5000});
   const popup = await popupTarget.asPage();
   await popup.waitForSelector('#enabled:enabled');
+  assert.equal(await popup.$eval('#name', el => el.textContent), '米花影视助手');
   await popup.click('#enabled');
   await page.bringToFront();
   await page.waitForSelector('::-p-aria(What happened?)',{hidden:true,timeout:5000});
-  console.log('Chrome passed: pause, settings, local key, direct request, temporal cut-off, cross-origin iframe, provider catalog, Claude and DeepSeek routing, global toggle.');
+  console.log('Chrome passed: pause, settings, local key, direct request, temporal cut-off, cross-origin iframe, provider catalog, Azure deployment guidance, Claude, DeepSeek and Baidu routing, global toggle.');
 } finally {
   await browser?.close();
   if (server?.listening) await new Promise(resolve => server.close(resolve));

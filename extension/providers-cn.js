@@ -74,9 +74,9 @@ globalThis.MihuaChinaCatalog = [
     options: {reasoning_split: true},
   },
   {
-    id: 'baidu-qianfan', label: 'Baidu Qianfan · ERNIE', labelZh: '百度千帆 · 文心',
+    id: 'baidu-qianfan', label: 'Baidu Qianfan · InternVL', labelZh: '百度千帆 · InternVL',
     endpoint: 'https://qianfan.baidubce.com/v2/chat/completions',
-    defaultModel: 'ernie-5.1',
+    defaultModel: 'internvl3-38b',
     keyUrl: 'https://console.bce.baidu.com/iam/#/iam/apikey/list',
     docsUrl: 'https://cloud.baidu.com/doc/qianfan-api/s/ymwbl48ky',
   },

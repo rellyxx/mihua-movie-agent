@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mihua Pause · AI settings</title>
+  <title>米花影视助手 · AI settings</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main>
-    <header><img src="icons/48.png" width="44" height="44" alt=""><span id="brand">Mihua Pause</span></header>
+    <header><img src="icons/48.png" width="44" height="44" alt=""><span id="brand">米花影视助手</span></header>
     <h1 id="title">AI settings</h1>
     <p id="intro">Connect your own API key to analyze a paused video. Usage is billed to your provider account.</p>
     <form id="form" autocomplete="off">
@@ -25,6 +25,7 @@
           <a id="modelDocs" target="_blank" rel="noreferrer">Model docs ↗</a>
         </div>
         <input id="model" type="text" required maxlength="160" spellcheck="false" autocapitalize="none" dir="ltr">
+        <p id="deploymentHelp" hidden>Enter the name you gave the Azure deployment of a model that supports image input.</p>
         <div class="field-heading"><label for="key" id="keyLabel">API key</label><a id="manage" target="_blank" rel="noreferrer" href="https://platform.openai.com/api-keys">Get an API key ↗</a></div>
         <input id="key" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="none" maxlength="8192" dir="ltr">
         <p id="disclosure">Your key is stored unencrypted in this Chrome profile. Only when you ask, the extension sends the title, playback time, recent frames and captions directly to your selected provider.</p>

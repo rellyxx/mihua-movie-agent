@@ -27,16 +27,17 @@
 
   if (zh) {
     const labels = {
-      brand: '米花暂停', title: 'AI 设置',
+      title: 'AI 设置',
       intro: '用自己的 API 密钥分析暂停的视频。使用产生的费用由所选服务商向你的账户收取。',
       providerLabel: 'AI 服务商', resourceLabel: 'Azure OpenAI 资源名称',
       resourceHelp: '填写 Azure 终结点中 .openai.azure.com 前面的资源名称。',
+      deploymentHelp: '请选择支持图片输入的模型，填写你在 Azure 中为该模型设置的部署名称。',
       modelDocs: '模型文档 ↗', modelLabel: '视觉模型 ID', keyLabel: 'API 密钥',
       disclosure: '密钥以明文保存在当前 Chrome 配置文件中。点击提问后，扩展会将视频标题、播放时间、近期画面和字幕直接发送给你选择的服务商。',
       save: '保存设置', remove: '删除已保存的密钥', manage: '获取 API 密钥 ↗',
     };
     for (const [id, value] of Object.entries(labels)) byId(id).textContent = value;
-    document.title = '米花暂停 · AI 设置';
+    document.title = byId('brand').textContent + ' · ' + byId('title').textContent;
   }
 
   function updateForm() {
@@ -46,8 +47,11 @@
     byId('azureFields').hidden = !isAzure;
     resource.required = isAzure;
     resource.value = isAzure && sameProvider ? saved.resource || '' : '';
-    byId('modelLabel').textContent = isAzure ? t('Vision deployment name', '视觉模型部署名称')
+    byId('modelLabel').textContent = isAzure ? t('Azure deployment name', 'Azure 部署名称')
       : t('Vision model ID', '视觉模型 ID');
+    byId('deploymentHelp').hidden = !isAzure;
+    if (isAzure) model.setAttribute('aria-describedby', 'deploymentHelp');
+    else model.removeAttribute('aria-describedby');
     model.value = sameProvider ? saved.model : choice.defaultModel;
     model.placeholder = isAzure ? t('Your Azure deployment name', '填写 Azure 部署名称') : '';
     updateKey();
@@ -68,6 +72,7 @@
   resource.addEventListener('input', updateKey);
 
   function failure(error) {
+    if (error?.message === 'model' && provider.value === 'azure') return t('Enter a valid Azure deployment name.', '请输入有效的 Azure 部署名称。');
     if (error?.message === 'model') return t('Enter a valid vision model ID.', '请输入有效的视觉模型 ID。');
     if (error?.message === 'key') return t('Enter a key for this provider.', '请输入该服务商的 API 密钥。');
     return t('Could not save the change in this Chrome profile. Please try again.', '当前 Chrome 配置文件无法保存更改，请重试。');

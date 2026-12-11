@@ -7,7 +7,7 @@
   const referral = '?utm_source=chrome_extension&utm_medium=referral&utm_campaign=mihua_pause';
   const site = 'https://dianyingdazi.com/';
   const labels = {
-    brand: t('米花 · 暂停问答', 'Mihua Pause'),
+    brand: chrome.i18n.getMessage('extensionName'),
     who: t('这是谁？', 'Who is this?'),
     scene: t('这一段讲了什么？', 'What happened?'),
     dismiss: t('关闭暂停问答', 'Close pause assistant'),
