@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Download the extension](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip) · [Dianying Dazi · 电影搭子](https://dianyingdazi.com/)
 
-Pause a web video to ask **“Who is this?”** or **“What happened?”** without leaving the player. Mihua uses recent frames and captions up to the pause to explain a character or reconnect a missed line of dialogue with the action. It uses your own OpenAI, Google Gemini or OpenRouter API key.
+Pause a web video to ask **“Who is this?”** or **“What happened?”** without leaving the player. Mihua uses recent frames and captions up to the pause to explain a character or reconnect a missed line of dialogue with the action. Bring your own API key from 27 providers, including OpenAI, Anthropic, Google Gemini, DeepSeek and Alibaba Qwen.
 
 ![The two Mihua Pause questions over a paused, illustrated train scene](docs/paused-player.png)
 
@@ -12,6 +12,18 @@ Pause a web video to ask **“Who is this?”** or **“What happened?”** with
 2. In desktop Chrome 116 or later, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. For a Git checkout, choose `extension/`.
 3. Open **Mihua Pause → Model settings**, select your provider, enter your API key and save. You can change the suggested model ID to another image-capable chat model available to your account.
 4. Refresh any video tab that was already open. Play, then pause. Choose **Who is this?** for a character or **What happened?** for a recap. The card disappears when playback resumes. The toolbar switch turns the assistant off across sites.
+
+## AI providers
+
+| | Available in Model settings |
+| --- | --- |
+| Model providers | OpenAI, Anthropic (Claude), Google Gemini, xAI (Grok), Mistral AI, Cohere |
+| Chinese providers | DeepSeek, Alibaba Qwen, ByteDance Doubao, Zhipu GLM / Z.ai, Moonshot Kimi, MiniMax, Baidu ERNIE, Tencent Hunyuan, Xiaomi MiMo, StepFun |
+| Cloud and inference platforms | Microsoft Azure OpenAI, Amazon Bedrock, OpenRouter, Groq, Together AI, Fireworks AI, NVIDIA NIM, Hugging Face, Perplexity Orchestrator, Cerebras, SiliconFlow |
+
+The 31 presets include separate regional endpoints for Qwen, GLM, Kimi and MiniMax. Select the region where you created your key. Each option links to the provider’s key console and model documentation. Model availability depends on your account.
+
+Azure OpenAI takes your resource name and a vision deployment name. Amazon Bedrock uses a Bedrock API key for US East (N. Virginia). Chrome asks for access to the selected API host when you save. Your existing configuration carries over when updating from 1.0.
 
 ## Which players work?
 

@@ -24,7 +24,7 @@ const message = {
 function modelReply(content) {
   return Response.json({ choices: [{ message: { content: typeof content === 'string' ? content : JSON.stringify(content) } }] });
 }
-function setup({ config = settings, granted = true, language = 'en-US', respond, shortTimeout = false } = {}) {
+function setup({ config = settings, granted = true, language = 'en-US', respond, shortTimeout = false, catalog = providers, resolveProvider } = {}) {
   const calls = [], requested = [], options = [];
   let listener;
   const chrome = {
@@ -33,9 +33,9 @@ function setup({ config = settings, granted = true, language = 'en-US', respond,
     runtime: { id: 'mihua', openOptionsPage: async () => options.push(true),
       onMessage: { addListener(fn) { listener = fn; } } }
   };
-  const api = { readSettings: async () => config, getProvider: id => providers[id] };
+  const api = { readSettings: async () => config, getProvider: resolveProvider || (id => catalog[id]) };
   vm.runInNewContext(script, {
-    chrome, importScripts: path => assert.equal(path, 'providers.js'), MihuaProviders: api,
+    chrome, importScripts: (...paths) => assert.deepEqual(paths, ['providers-global.js','providers-cn.js','providers.js']), MihuaProviders: api,
     URL, AbortController, TextDecoder, setTimeout: (fn, ms) => setTimeout(fn, shortTimeout ? 3 : ms), clearTimeout,
     fetch: async (url, init) => {
       calls.push({url, init});
@@ -148,4 +148,89 @@ test('response allowlist checks decoded strings even if a provider echoes a quot
     answer:'Example', characters:[{ name:'Bob', role:'Credential: ' + key }]
   }) });
   assert.equal((await app.send()).code, 'unavailable');
+});
+
+test('Anthropic uses native image blocks and authentication, and reads only text response blocks', async () => {
+  const provider = {id:'claude', protocol:'anthropic', endpoint:'https://api.anthropic.com/v1/messages'};
+  const app = setup({config:{...settings,provider:'claude'}, catalog:{claude:provider}, respond:() => Response.json({
+    content:[{type:'thinking',thinking:'omit'}, {type:'text',text:'{"answer":"Robin",'}, {type:'text',text:'"characters":[]}' }]
+  })});
+  const result = await app.send();
+  assert.ok(result.ok);
+  assert.equal(result.data.answer,'Robin');
+  const {init,url} = app.calls[0];
+  assert.equal(url,provider.endpoint);
+  assert.equal(init.headers['x-api-key'],settings.key);
+  assert.equal(init.headers['anthropic-version'],'2023-06-01');
+  assert.equal(init.headers['anthropic-dangerous-direct-browser-access'],'true');
+  assert.equal(init.headers.Authorization,undefined);
+  const body = JSON.parse(init.body);
+  assert.match(body.system,/English/);
+  assert.ok(!body.messages.some(m => m.role === 'system'));
+  assert.equal(body.max_tokens,2048);
+  const image = body.messages[0].content.find(item => item.type === 'image');
+  assert.deepEqual(image.source,{type:'base64',media_type:'image/jpeg',data:'/9j/'});
+  assert.ok(!init.body.includes('image_url'));
+});
+
+test('limits image count to the latest supported frame and uses options from the built-in catalog', async () => {
+  const p = {id:'one',endpoint:providers.openai.endpoint,maxImages:1,options:{enable_thinking:false}};
+  const app = setup({config:{...settings,provider:'one'},catalog:{one:p}});
+  const frames = [{timeSec:32,dataBase64:'AAAA'}, {timeSec:50,dataBase64:'/9j/'}];
+  const response = await app.send({...message,options:{enable_thinking:true},payload:{...message.payload,frames}});
+  assert.ok(response.ok);
+  const body = JSON.parse(app.calls[0].init.body);
+  const images = body.messages.find(m => m.role === 'user').content.filter(item => item.type === 'image_url');
+  assert.deepEqual(images.map(i => i.image_url.url),['data:image/jpeg;base64,/9j/']);
+  assert.equal(body.enable_thinking,false);
+});
+
+test('Azure sends to the validated resource returned by the catalog with the current token parameter', async () => {
+  const endpoint = 'https://sample.openai.azure.com/openai/v1/chat/completions';
+  const resolveProvider = (id, resource) => id === 'azure' && resource === 'sample' && {id:'azure', endpoint};
+  const config = {...settings, provider:'azure', resource:'sample', model:'deployment'};
+  const app = setup({config,resolveProvider});
+  assert.ok((await app.send()).ok);
+  const {url,init} = app.calls[0];
+  assert.equal(url,endpoint);
+  assert.equal(init.headers.Authorization,'Bearer fake-key-for-test');
+  assert.equal(JSON.parse(init.body).max_completion_tokens,2048);
+  const missingResource = setup({config:{...config,resource:''},resolveProvider});
+  assert.equal((await missingResource.send()).code,'settings');
+  assert.equal(missingResource.calls.length,0);
+});
+
+test('every shipped catalog entry can assemble a worker request and read its own response format', async () => {
+  const context = {URL};
+  for (const file of ['providers-global.js', 'providers-cn.js', 'providers.js']) {
+    vm.runInNewContext(readFileSync(new URL('../extension/' + file, import.meta.url), 'utf8'), context);
+  }
+  const catalog = context.MihuaProviders;
+  for (const preset of catalog.listProviders()) {
+    const resource = preset.id === 'azure' ? 'demo-resource' : undefined;
+    const provider = catalog.getProvider(preset.id, resource);
+    const config = {...settings, provider:preset.id, model:provider.defaultModel || 'deployment', resource};
+    const resultData = {answer:'Verified scene', points:[]};
+    const app = setup({config, resolveProvider:catalog.getProvider,
+      respond: () => provider.protocol === 'anthropic'
+        ? Response.json({content:[{type:'text',text:JSON.stringify(resultData)}]}) : modelReply(resultData) });
+    const result = await app.send({...message,kind:'scene'});
+    assert.equal(result?.data?.answer, 'Verified scene', preset.id);
+    assert.equal(app.calls[0].url, provider.endpoint, preset.id);
+    const body = JSON.parse(app.calls[0].init.body);
+    assert.equal(body.model, config.model, preset.id);
+    assert.equal(result.data.mode, 'vision', preset.id);
+  }
+});
+
+test('OpenAI-compatible providers may return the answer in text content blocks', async () => {
+  const content = [
+    {type:'thinking', thinking:'Model scratch data'},
+    {type:'text', text:'{"answer":"The train arrived.",'},
+    {type:'text', text:'"points":[]}'}
+  ];
+  const app = setup({respond:() => Response.json({choices:[{message:{content}}]})});
+  const result = await app.send({...message, kind:'scene'});
+  assert.equal(result.data?.answer, 'The train arrived.');
+  assert.doesNotMatch(JSON.stringify(result), /scratch/);
 });

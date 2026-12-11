@@ -1,15 +1,23 @@
 // Imported by the extension options page and the service worker only.
 (() => {
-  const providers = new Map([
-    ['openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions', 'gpt-5.4-mini'],
-    ['gemini', 'Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'gemini-3.5-flash-lite'],
-    ['openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1/chat/completions', 'openai/gpt-5.4-mini'],
-  ].map(([id, label, endpoint, defaultModel]) => [
-    id, Object.freeze({id, label, endpoint, origin: new URL(endpoint).origin, defaultModel})
-  ]));
+  const providers = new Map();
+  function addProviders(group, entries) {
+    for (const entry of entries) {
+      const origin = entry.endpoint ? new URL(entry.endpoint).origin : undefined;
+      providers.set(entry.id, Object.freeze({...entry, group, origin}));
+    }
+  }
+  addProviders('global', globalThis.MihuaGlobalCatalog);
+  addProviders('china', globalThis.MihuaChinaCatalog);
 
-  function getProvider(id) {
-    return providers.get(id);
+  function listProviders() { return Array.from(providers.values()); }
+
+  function getProvider(id, resource) {
+    const choice = providers.get(id);
+    if (id !== 'azure' || resource === undefined) return choice;
+    if (typeof resource !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(resource)) return undefined;
+    const origin = 'https://' + resource + '.openai.azure.com';
+    return {...choice, origin, endpoint:origin + '/openai/v1/chat/completions'};
   }
 
   // One record makes changing provider and key atomic across options windows.
@@ -41,11 +49,12 @@
     });
   }
 
-  function validate({provider, model, key}) {
+  function validate({provider, model, key, resource}) {
     if (!getProvider(provider)) throw new Error('provider');
+    if (provider === 'azure' && !getProvider(provider, resource)?.endpoint) throw new Error('resource');
     if (typeof model !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/.test(model)) throw new Error('model');
     if (typeof key !== 'string' || !/^[!-~]{1,8192}$/.test(key)) throw new Error('key');
-    return {provider, model, key};
+    return provider === 'azure' ? {provider, model, key, resource} : {provider, model, key};
   }
 
   function readSettings() {
@@ -57,15 +66,19 @@
 
   async function readSummary() {
     const record = await readSettings();
-    return record && {provider:record.provider, model:record.model};
+    if (!record) return null;
+    const {key, ...summary} = record;
+    return summary;
   }
 
-  function saveSettings({provider, model, key}) {
+  function saveSettings({provider, model, key, resource}) {
     return withRecord('readwrite', (previous, store) => {
-      const retained = previous?.provider === provider ? previous.key : undefined;
-      const record = validate({provider, model, key:key === '' ? retained : key});
+      const sameAccount = previous?.provider === provider &&
+        (provider !== 'azure' || previous.resource === resource);
+      const retained = sameAccount ? previous.key : undefined;
+      const record = validate({provider, model, resource, key:key === '' ? retained : key});
       store.put(record, 'active');
-      return {provider, model};
+      return provider === 'azure' ? {provider, model, resource} : {provider, model};
     });
   }
 
@@ -73,5 +86,5 @@
     return withRecord('readwrite', (_, store) => { store.delete('active'); });
   }
 
-  globalThis.MihuaProviders = Object.freeze({getProvider, readSettings, readSummary, saveSettings, clearSettings});
+  globalThis.MihuaProviders = Object.freeze({getProvider, listProviders, readSettings, readSummary, saveSettings, clearSettings});
 })();

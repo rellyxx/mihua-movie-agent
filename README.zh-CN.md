@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载插件](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip) · [电影搭子官网](https://dianyingdazi.com/)
 
-追剧时认不出刚进门的角色，或者错过了一句关键对白，可以直接按暂停。在播放器里点**「这是谁？」**看角色和画面的对应关系，点**「这一段讲了什么？」**回顾刚刚发生的事。米花会把暂停前的画面和字幕交给你选择的模型解读，支持自填 OpenAI、Google Gemini 或 OpenRouter 的 API Key。
+追剧时认不出刚进门的角色，或者错过了一句关键对白，可以直接按暂停。在播放器里点**「这是谁？」**看角色和画面的对应关系，点**「这一段讲了什么？」**回顾刚刚发生的事。米花会把暂停前的画面和字幕交给你选择的模型解读，支持自填 27 家服务商的 API Key，包括 OpenAI、Claude、Gemini、DeepSeek 和通义千问。
 
 ![米花在列车进站的测试画面上显示两项暂停提问](docs/paused-player.png)
 
@@ -12,6 +12,18 @@
 2. 用桌面版 Chrome 116 或更新版本打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择含有 `manifest.json` 的文件夹。从源码安装时选择 `extension/`。
 3. 在 Chrome 工具栏打开「米花暂停助手」→「模型设置」，选择服务商，填写自己的 API Key 并保存。模型名称可以改成自己有权限使用的视觉模型。
 4. 刷新已打开的视频页面，播放后按暂停即可提问。继续播放时卡片会收起。工具栏开关可以随时关闭所有网站上的暂停助手。
+
+## AI 服务商
+
+| 类别 | 模型设置中可选 |
+| --- | --- |
+| 国际模型厂商 | OpenAI、Anthropic（Claude）、Google Gemini、xAI（Grok）、Mistral AI、Cohere |
+| 国内模型厂商 | DeepSeek、阿里通义千问、字节豆包、智谱 GLM / Z.ai、月之暗面 Kimi、MiniMax、百度文心、腾讯混元、小米 MiMo、阶跃星辰 |
+| 云平台与推理服务 | 微软 Azure OpenAI、Amazon Bedrock、OpenRouter、Groq、Together AI、Fireworks AI、NVIDIA NIM、Hugging Face、Perplexity Orchestrator、Cerebras、硅基流动 |
+
+共 31 个配置选项。通义千问、智谱、Kimi 和 MiniMax 分别提供两个区域入口，请选择签发密钥的区域。每个选项都附有官方密钥入口和模型文档，实际可用模型取决于账号权限。
+
+使用 Azure OpenAI 时填写资源名称与视觉模型的部署名称。Amazon Bedrock 使用美国东部（弗吉尼亚）区域的 Bedrock API Key。保存时，Chrome 会请求访问所选接口。从 1.0 版更新会沿用原有配置。
 
 ## 播放器兼容范围
 

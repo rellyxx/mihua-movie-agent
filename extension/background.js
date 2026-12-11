@@ -1,4 +1,4 @@
-importScripts('providers.js');
+importScripts('providers-global.js', 'providers-cn.js', 'providers.js');
 
 const analyzing = new Set();
 
@@ -40,7 +40,7 @@ function safePayload(input, kind) {
   return { film, frames, subtitles };
 }
 
-function messagesFor(kind, payload) {
+function buildRequest(kind, payload, provider, model, key) {
   const language = /^zh(?:[-_]|$)/i.test(chrome.i18n.getUILanguage()) ? 'Chinese' : 'English';
   const task = kind === 'who'
     ? 'Identify the fictional character by name only if supported. Otherwise describe their visible role, clothing or position. Never infer a real person’s identity from their face. Return {"answer":"...","characters":[{"name":"...","role":"..."}]}.'
@@ -53,19 +53,38 @@ function messagesFor(kind, payload) {
     'Write all viewer-facing text in ' + language + '. Return a single JSON object without markdown.',
     task
   ].join(' ');
-  const content = [{ type: 'text', text: JSON.stringify({ film: payload.film, subtitles: payload.subtitles }) }];
+  const anthropic = provider.protocol === 'anthropic';
+  const metadata = JSON.stringify({ film: payload.film, subtitles: payload.subtitles });
+  const content = [{ type: 'text', text: metadata }];
   for (const frame of payload.frames) {
     content.push({ type: 'text', text: 'Video frame at ' + frame.timeSec + ' seconds:' });
-    content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + frame.dataBase64 } });
+    content.push(anthropic
+      ? { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: frame.dataBase64 } }
+      : { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + frame.dataBase64 } });
   }
-  return [{ role: 'system', content: instruction }, { role: 'user', content }];
+  // Some text endpoints require message.content to be a string.
+  const user = { role: 'user', content: payload.frames.length ? content : metadata };
+  const body = { ...provider.options, model, messages: [user] };
+  const headers = { 'Content-Type': 'application/json' };
+  if (anthropic) {
+    body.system = instruction;
+    body.max_tokens = 2048;
+    headers['x-api-key'] = key;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else {
+    body.messages.unshift({ role: 'system', content: instruction });
+    body[['openai', 'azure'].includes(provider.id) ? 'max_completion_tokens' : 'max_tokens'] = 2048;
+    headers.Authorization = 'Bearer ' + key;
+  }
+  return { headers, body };
 }
 
 function cleanText(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
 }
 
-async function readModelReply(response, kind, hasFrames, key) {
+async function readModelReply(response, kind, hasFrames, key, protocol) {
   const limit = 64 * 1024;
   const reader = response.body?.getReader();
   if (!reader) return null;
@@ -89,7 +108,11 @@ async function readModelReply(response, kind, hasFrames, key) {
   text += decoder.decode();
   let parsed;
   try {
-    const model = JSON.parse(text).choices?.[0]?.message?.content;
+    const result = JSON.parse(text);
+    const content = protocol === 'anthropic' ? result.content : result.choices?.[0]?.message?.content;
+    const model = Array.isArray(content)
+      ? content.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('')
+      : content;
     if (typeof model !== 'string' || model.length > 16_000) return null;
     parsed = JSON.parse(model.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
   } catch {
@@ -111,12 +134,15 @@ async function analyze(message) {
   const payload = safePayload(message.payload, message.kind);
   if (!payload || (!payload.frames.length && !payload.subtitles.length)) return { ok: false, code: 'no_evidence' };
   const config = await globalThis.MihuaProviders.readSettings();
-  const provider = config && globalThis.MihuaProviders.getProvider(config.provider);
+  const provider = config && globalThis.MihuaProviders.getProvider(config.provider, config.resource);
   const model = config?.model;
   const key = config?.key;
-  if (!provider || provider.id !== config.provider || typeof model !== 'string' ||
+  if (!provider?.endpoint || provider.id !== config.provider || typeof model !== 'string' ||
       !model.trim() || model.length > 200 || typeof key !== 'string' || !key.trim() || /\s/.test(key)) {
     return { ok: false, code: 'settings' };
+  }
+  if (Number.isInteger(provider.maxImages) && provider.maxImages > 0) {
+    payload.frames = payload.frames.slice(-provider.maxImages);
   }
   const origin = new URL(provider.endpoint).origin;
   if (!await chrome.permissions.contains({ origins: [origin + '/*'] })) return { ok: false, code: 'permission' };
@@ -124,13 +150,10 @@ async function analyze(message) {
   // Chrome can stop a worker when a fetch takes over 30 seconds to respond.
   const timer = setTimeout(() => controller.abort(), 28_000);
   try {
-    const body = {
-      model, messages: messagesFor(message.kind, payload),
-      [provider.id === 'openai' ? 'max_completion_tokens' : 'max_tokens']: 2048
-    };
+    const { body, headers } = buildRequest(message.kind, payload, provider, model, key);
     const response = await fetch(provider.endpoint, {
       method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      headers,
       body: JSON.stringify(body), signal: controller.signal
     });
     if (!response.ok) {
@@ -138,7 +161,7 @@ async function analyze(message) {
       if ([400, 401, 402, 403, 404, 422].includes(response.status)) return { ok: false, code: 'settings' };
       return { ok: false, code: 'unavailable' };
     }
-    const data = await readModelReply(response, message.kind, payload.frames.length > 0, key);
+    const data = await readModelReply(response, message.kind, payload.frames.length > 0, key, provider.protocol);
     return data ? { ok: true, data } : { ok: false, code: 'unavailable' };
   } catch {
     return { ok: false, code: controller.signal.aborted ? 'timeout' : 'network' };
