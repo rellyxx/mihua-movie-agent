@@ -1,6 +1,6 @@
 # 米花影视助手
 
-[English](README.md) · [下载插件](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-pause.zip) · [电影搭子官网](https://dianyingdazi.com/)
+[English](README.md) · [下载插件](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-movie-agent.zip) · [电影搭子官网](https://dianyingdazi.com/)
 
 在 Chrome 里追剧时，认不出刚进门的角色，或者错过了一句关键对白，可以直接按暂停。在播放器里点**「这是谁？」**看角色和画面的对应关系，点**「这一段讲了什么？」**回顾刚刚发生的事。米花影视助手会把暂停前的画面和字幕交给你选择的模型解读，支持自填 27 家服务商的 API Key，包括 OpenAI、Claude、Gemini、DeepSeek 和通义千问。
 
@@ -8,7 +8,7 @@
 
 ## 安装和使用
 
-1. 下载并解压 [GitHub Release 安装包](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-pause.zip)。
+1. 下载并解压 [GitHub Release 安装包](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-movie-agent.zip)。
 2. 用桌面版 Chrome 116 或更新版本打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择含有 `manifest.json` 的文件夹。从源码安装时选择 `extension/`。
 3. 在 Chrome 工具栏打开「米花影视助手」→「模型设置」，选择服务商，填写自己的 API Key 并保存。模型名称可以改成自己有权限使用的视觉模型。
 4. 刷新已打开的视频页面，播放后按暂停即可提问。继续播放时卡片会收起。可以随时通过工具栏开关在所有网站上停用插件。
