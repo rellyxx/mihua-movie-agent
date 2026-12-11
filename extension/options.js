@@ -1,0 +1,99 @@
+(() => {
+  const api = globalThis.MihuaProviders;
+  const byId = id => document.getElementById(id);
+  const zh = /^zh\b/i.test(chrome.i18n.getUILanguage());
+  const t = (en, cn) => zh ? cn : en;
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  const provider = byId('provider');
+  const model = byId('model');
+  const key = byId('key');
+  const fields = byId('fields');
+  const status = byId('status');
+  const keyManagers = {
+    openai: 'https://platform.openai.com/api-keys',
+    gemini: 'https://aistudio.google.com/apikey',
+    openrouter: 'https://openrouter.ai/settings/keys',
+  };
+  let saved = null;
+
+  if (zh) {
+    const labels = {
+      brand: '米花暂停', title: 'AI 设置',
+      intro: '用自己的 API 密钥分析暂停的视频。使用产生的费用由所选服务商向你的账户收取。',
+      providerLabel: 'AI 服务商', modelLabel: '视觉模型 ID', keyLabel: 'API 密钥',
+      disclosure: '密钥以明文保存在当前 Chrome 配置文件中。点击提问后，扩展会将视频标题、播放时间、近期画面和字幕直接发送给你选择的服务商。',
+      save: '保存设置', remove: '删除已保存的密钥', manage: '获取 API 密钥 ↗',
+    };
+    for (const [id, value] of Object.entries(labels)) byId(id).textContent = value;
+    document.title = '米花暂停 · AI 设置';
+  }
+
+  function updateForm() {
+    const choice = api.getProvider(provider.value);
+    const retaining = saved?.provider === provider.value;
+    model.value = retaining ? saved.model : choice.defaultModel;
+    key.value = '';
+    key.required = !retaining;
+    key.placeholder = retaining
+      ? t('Saved · leave blank to keep this key', '已保存，留空即可继续使用')
+      : t('Paste your provider API key', '粘贴该服务商的 API 密钥');
+    byId('manage').href = keyManagers[choice.id];
+    byId('remove').hidden = !saved;
+  }
+
+  function failure(error) {
+    if (error?.message === 'model') return t('Enter a valid vision model ID.', '请输入有效的视觉模型 ID。');
+    if (error?.message === 'key') return t('Enter a key for this provider.', '请输入该服务商的 API 密钥。');
+    return t('Could not save the change in this Chrome profile. Please try again.', '当前 Chrome 配置文件无法保存更改，请重试。');
+  }
+
+  provider.addEventListener('change', () => { status.textContent = ''; updateForm(); });
+
+  byId('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const choice = api.getProvider(provider.value);
+    if (!choice || fields.disabled) return;
+    const input = {provider:choice.id, model:model.value.trim(), key:key.value.trim()};
+    fields.disabled = true;
+    status.textContent = '';
+    try {
+      // Chrome requires the optional origin request in the submit gesture,
+      // before any asynchronous storage operation.
+      const granted = await chrome.permissions.request({origins:[choice.origin + '/*']});
+      if (!granted) {
+        status.textContent = t('Allow access to your provider to save these settings.', '请允许访问所选服务商后再保存。');
+        return;
+      }
+      saved = await api.saveSettings(input);
+      updateForm();
+      status.textContent = t('Settings saved. Pause a video to ask a question.', '设置已保存。暂停视频即可提问。');
+    } catch (error) {
+      status.textContent = failure(error);
+    } finally {
+      fields.disabled = false;
+    }
+  });
+
+  byId('remove').addEventListener('click', async () => {
+    fields.disabled = true;
+    try {
+      await api.clearSettings();
+      saved = null;
+      updateForm();
+      status.textContent = t('Saved key deleted from this Chrome profile.', '已从当前 Chrome 配置文件中删除密钥。');
+    } catch (error) {
+      status.textContent = failure(error);
+    } finally {
+      fields.disabled = false;
+    }
+  });
+
+  api.readSummary().then(summary => {
+    saved = summary;
+    if (saved) provider.value = saved.provider;
+    updateForm();
+    fields.disabled = false;
+  }).catch(() => {
+    status.textContent = t('Chrome could not open the local settings. Reload this page to try again.', 'Chrome 无法打开本地设置，请刷新页面重试。');
+  });
+})();

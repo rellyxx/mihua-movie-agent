@@ -1,0 +1,13 @@
+{
+  "name": "mihua-pause",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser and unit checks for the Mihua Pause Chrome extension",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:chrome": "node scripts/chrome-smoke.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "25.10.0"
+  }
+}

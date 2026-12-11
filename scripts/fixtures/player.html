@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Last Train</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: #17151b }
+  video { width: 100%; height: 100%; display: block; object-fit: contain }
+</style>
+<video controls muted playsinline title="The Last Train"></video>
+<script>
+  // An original, locally generated clip keeps the smoke test independent of CDNs and codecs.
+  const video = document.querySelector('video');
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 540;
+  const c = canvas.getContext('2d');
+  function polygon(fill, points) {
+    c.fillStyle = fill;
+    c.beginPath();
+    points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.closePath();
+    c.fill();
+  }
+  function circle(fill, x, y, r) { c.fillStyle = fill; c.beginPath(); c.arc(x,y,r,0,2*Math.PI); c.fill(); }
+  function rect(fill,x,y,w,h) { c.fillStyle=fill; c.fillRect(x,y,w,h); }
+  function paint(ms) {
+    const sky = c.createLinearGradient(0, 0, 0, 425);
+    sky.addColorStop(0,'#423b60'); sky.addColorStop(.55,'#cc797b'); sky.addColorStop(1,'#ffc985');
+    rect(sky,0,0,960,540);
+    circle('#ffe2a2',250,247,64);
+    for (let i = 0; i < 56; i++) {
+      const h = 30 + Math.abs(Math.cos(i*.83) * 53);
+      rect('#966979', i*19,335-h,18,h);
+    }
+    const train = Math.floor(ms/100)%84;
+    rect('#e8b38b',0,299,960,84);
+    rect('#523e52',0,354,960,12);
+    for (let x=-84+train; x<960; x+=84) {
+      rect('#6b6271',x,311,56,31); rect('#ddbca2',x+29,311,3,31);
+      rect('#d09a83',x+64,308,2,71);
+    }
+    polygon('#2b2738',[[0,0],[875,0],[593,39],[0,96]]);
+    polygon('#5d4857',[[0,97],[593,40],[593,46],[0,109]]);
+    rect('#372e40',44,78,14,311);
+    polygon('#332c3d',[[0,394],[960,373],[960,540],[0,540]]);
+    polygon('#cd9b79',[[0,397],[960,377],[960,382],[0,407]]);
+    for (let i=0;i<6;i++) polygon('#3c3446',[[i*200-100,540],[460+i*90,386],[465+i*90,386],[i*200-93,540]]);
+    // A traveler waits with a suitcase in front of the passing train.
+    circle('#302b36',257,266,16);
+    polygon('#342d3a',[[244,279],[265,278],[282,342],[273,355],[269,411],[260,411],[257,357],[250,409],[239,409],[242,353],[234,346]]);
+    polygon('#c88165',[[245,281],[260,280],[272,309],[256,297],[235,326]]);
+    rect('#242331',286,346,5,15); rect('#242331',308,346,5,15); rect('#242331',286,345,27,4);
+    rect('#5c4751',282,359,36,49); rect('#9b736b',288,361,3,44); rect('#9b736b',310,361,3,44);
+    requestAnimationFrame(paint);
+  }
+  paint(0);
+  video.srcObject = canvas.captureStream(12);
+  const captions = video.addTextTrack('captions','English','en');
+  captions.mode = 'hidden';
+  captions.addCue(new VTTCue(0, 6, "I'll wait for the last train."));
+  captions.addCue(new VTTCue(100, 105, 'FUTURE_CUE_MUST_STAY_LOCAL'));
+  video.play();
+</script>
