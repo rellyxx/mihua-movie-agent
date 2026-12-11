@@ -1,6 +1,6 @@
 # 米花影视助手
 
-[简体中文](README.zh-CN.md) · [Download the extension](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip) · [Dianying Dazi · 电影搭子](https://dianyingdazi.com/)
+[简体中文](README.zh-CN.md) · [Download the extension](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-pause.zip) · [Dianying Dazi · 电影搭子](https://dianyingdazi.com/)
 
 Pause a video in Chrome to ask **“Who is this?”** or **“What happened?”** without leaving the player. 米花影视助手 uses recent frames and captions up to the pause to explain a character or reconnect a missed line of dialogue with the action. Bring your own API key from 27 providers, including OpenAI, Anthropic, Google Gemini, DeepSeek and Alibaba Qwen.
 
@@ -8,7 +8,7 @@ Pause a video in Chrome to ask **“Who is this?”** or **“What happened?”*
 
 ## Install and ask your first question
 
-1. Download and extract the [latest release ZIP](https://github.com/rellyxx/mihua-pause/releases/latest/download/mihua-pause.zip).
+1. Download and extract the [latest release ZIP](https://github.com/rellyxx/mihua-movie-agent/releases/latest/download/mihua-pause.zip).
 2. In desktop Chrome 116 or later, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. For a Git checkout, choose `extension/`.
 3. Open **米花影视助手 → Model settings**, select your provider, enter your API key and save. You can change the suggested model ID to another image-capable chat model available to your account.
 4. Refresh any video tab that was already open. Play, then pause. Choose **Who is this?** for a character or **What happened?** for a recap. The card disappears when playback resumes. The toolbar switch turns the assistant off across sites.
